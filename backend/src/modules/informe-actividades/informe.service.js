@@ -2,6 +2,7 @@
 const { pool } = require("../../config/db");
 const q = require("./informe.queries");
 const puppeteer = require("puppeteer");
+const env = require("../../config/env");
 
 exports.listAniosDisponibles = async (id_user) => {
   const { rows } = await pool.query(q.qAnios, [id_user]);
@@ -25,17 +26,34 @@ exports.generarInformeActividades = async (id_user, anio, mes) => {
 
 // ===== Helpers PDF =====
 function toFileURL(raw = "") {
-  let s = (raw || "").trim();
+  let s = String(raw || "").trim();
   if (!s) return "";
-  if (/^(https?:\/\/|file:\/\/|mailto:)/i.test(s)) return s;
+
+  // Ya es una URL válida
+  if (/^(https?:\/\/|file:\/\/|mailto:)/i.test(s)) {
+    return s;
+  }
+
+  // Ruta UNC: \\nas1\carpeta\archivo
+  // Debe quedar: file://nas1/carpeta/archivo
   if (/^\\\\/.test(s)) {
-    s = s.replace(/^\\\\+/, "").replace(/\\/g, "/");
-    return `file:///${s}`;
+    s = s.replace(/^\\\\+/, "");
+    const parts = s.split("\\").filter(Boolean);
+
+    if (parts.length >= 2) {
+      const host = parts.shift();
+      const path = parts.join("/");
+      return `file://${host}/${path}`;
+    }
+
+    return `file://${s.replace(/\\/g, "/")}`;
   }
+
+  // Ruta local Windows: C:\carpeta\archivo
   if (/^[a-zA-Z]:\\/.test(s)) {
-    s = s.replace(/\\/g, "/");
-    return `file:///${s}`;
+    return `file:///${s.replace(/\\/g, "/")}`;
   }
+
   return `file:///${s.replace(/\\/g, "/")}`;
 }
 const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
@@ -139,7 +157,8 @@ exports.renderInformeActividadesPdf = async (payload) => {
   const browser = await puppeteer.launch({
     headless: "new",
     args: ["--no-sandbox","--disable-setuid-sandbox"],
-    executablePath: puppeteer.executablePath()
+    //executablePath: puppeteer.executablePath()
+    executablePath: env.puppeteer.executablePath || puppeteer.executablePath()
   });
   try {
     const page = await browser.newPage();

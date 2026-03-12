@@ -38,6 +38,7 @@ async function list({ q, page, pageSize }) {
     fecha_inicio_contrato: r.fecha_inicio_contrato,
     fecha_fin_contrato: r.fecha_fin_contrato,
     valor_contrato: r.valor_contrato,
+    objeto_contrato: r.objeto_contrato,
     supervisor_contrato: r.supervisor_contrato,
     id_tipo_contrato: r.id_tipo_contrato,
     id_entidad: r.id_entidad,
@@ -67,6 +68,7 @@ async function getById(id) {
     fecha_inicio_contrato: r.fecha_inicio_contrato,
     fecha_fin_contrato: r.fecha_fin_contrato,
     valor_contrato: r.valor_contrato,
+    objeto_contrato: r.objeto_contrato,
     supervisor_contrato: r.supervisor_contrato,
     id_tipo_contrato: r.id_tipo_contrato,
     id_entidad: r.id_entidad,
@@ -83,13 +85,14 @@ async function create(payload, userId = null) {
     fecha_inicio_contrato,
     fecha_fin_contrato,
     valor_contrato,
+    objeto_contrato,
     supervisor_contrato,
     id_tipo_contrato,
     id_entidad,
     id_empleado,
   } = payload || {};
 
-  if (!num_contrato || !id_tipo_contrato || !id_entidad || !id_empleado) {
+  if (!num_contrato || !id_tipo_contrato || !id_entidad || !id_empleado || !objeto_contrato?.trim()) {
     const err = new Error('Faltan campos obligatorios');
     err.status = 400;
     throw err;
@@ -136,6 +139,7 @@ async function create(payload, userId = null) {
         fecha_inicio_contrato,
         fecha_fin_contrato,
         valor_contrato,
+        objeto_contrato,
         supervisor_contrato,
         id_tipo_contrato,
         id_entidad,
@@ -163,13 +167,14 @@ async function update(id, payload, userId = null) {
     fecha_inicio_contrato,
     fecha_fin_contrato,
     valor_contrato,
+    objeto_contrato,
     supervisor_contrato,
     id_tipo_contrato,
     id_entidad,
     id_empleado,
   } = payload || {};
 
-  if (!num_contrato || !id_tipo_contrato || !id_entidad || !id_empleado) {
+  if (!num_contrato || !id_tipo_contrato || !id_entidad || !id_empleado || !objeto_contrato?.trim()) {
     const err = new Error('Faltan campos obligatorios');
     err.status = 400;
     throw err;
@@ -216,6 +221,7 @@ async function update(id, payload, userId = null) {
         fecha_inicio_contrato,
         fecha_fin_contrato,
         valor_contrato,
+        objeto_contrato,
         supervisor_contrato,
         id_tipo_contrato,
         id_entidad,

@@ -209,6 +209,7 @@ export default function ContratosPage() {
           fecha_inicio_contrato: row.fecha_inicio_contrato ? dayjsSafe(row.fecha_inicio_contrato) : null,
           fecha_fin_contrato: row.fecha_fin_contrato ? dayjsSafe(row.fecha_fin_contrato) : null,
           valor_contrato: row.valor_contrato ?? null,
+          objeto_contrato: row.objeto_contrato ?? "",
           supervisor_contrato: row.supervisor_contrato ?? "",
           id_tipo_contrato: row.id_tipo_contrato ?? null,
           id_entidad: row.id_entidad ?? null,
@@ -300,6 +301,7 @@ export default function ContratosPage() {
         fecha_inicio_contrato: toYMD(values.fecha_inicio_contrato),
         fecha_fin_contrato: toYMD(values.fecha_fin_contrato),
         valor_contrato: values.valor_contrato ?? null,
+        objeto_contrato: values.objeto_contrato,
         supervisor_contrato: values.supervisor_contrato?.trim() || null,
         id_tipo_contrato: values.id_tipo_contrato,
         id_entidad: values.id_entidad,
@@ -484,6 +486,17 @@ export default function ContratosPage() {
               }}
               parser={(v) => (v ? Number(v.replace(/[$\s,]/g, "")) : null)}
             />
+          </Form.Item>
+
+          <Form.Item
+            label="Objeto del Contrato"
+            name="objeto_contrato"
+            rules={[
+              { required: true, message: "El Objeto del Contrato es obligatorio" },
+              { whitespace: true, message: "El Objeto del Contrato es obligatorio" },
+            ]}
+          >
+            <Input.TextArea rows={3} placeholder="Ingrese el objeto del contrato" />
           </Form.Item>
 
           <Form.Item name="supervisor_contrato" label="Supervisor del contrato">

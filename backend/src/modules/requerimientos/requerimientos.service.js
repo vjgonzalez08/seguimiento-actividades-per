@@ -9,7 +9,16 @@ function isValidDateStr(s) {
   const d = new Date(s);
   return !isNaN(d.getTime());
 }
-const uniq = (arr) => Array.from(new Set(arr.filter(Boolean)));
+const uniq = (arr) => Array.from(new Set((arr || []).filter(Boolean)));
+
+async function safeSendEmail(payload) {
+  try {
+    await sendEmail(payload);
+  } catch (e) {
+    // No tumba el endpoint
+    console.warn('[MAIL] Falló envío (se ignora para no afectar UX):', e?.message || e);
+  }
+}
 
 // ---------- Service ----------
 async function list({ q, estado, page, pageSize }, userId) {
@@ -30,6 +39,7 @@ async function list({ q, estado, page, pageSize }, userId) {
     pool.query(built.data),
     pool.query(built.count),
   ]);
+
   return {
     items: rowsRes.rows,
     total: countRes.rows?.[0]?.total ?? 0,
@@ -51,7 +61,7 @@ async function create(payload, userId = null) {
     fecha_inicio_req,
     fecha_fin_req,
     id_estado,
-    empleados = [], // ahora opcional; agregamos por defecto el creador
+    empleados = [], // opcional
   } = payload || {};
 
   if (!descripcion_req || !fecha_inicio_req || !fecha_fin_req || !id_estado) {
@@ -72,8 +82,11 @@ async function create(payload, userId = null) {
   const empleadosFinal = uniq([...(empleados || []), idEmpleadoCreador]);
 
   const client = await pool.connect();
+  let committed = false;
+
   try {
     await client.query('BEGIN');
+
     const { rows } = await client.query(Q.insert({
       descripcion_req, fecha_inicio_req, fecha_fin_req, id_estado, userId,
     }));
@@ -82,9 +95,11 @@ async function create(payload, userId = null) {
     for (const id_empleado of empleadosFinal) {
       await client.query(Q.insertAsignacion({ id_req, id_empleado, userId }));
     }
-    await client.query('COMMIT');
 
-    // correos a empleados asignados + creador (si tiene email)
+    await client.query('COMMIT');
+    committed = true;
+
+    // --- correos (NO bloquea, NO rompe) ---
     const mailsEmp = await pool.query(Q.emailsByReq(id_req));
     const mailsSet = new Set(mailsEmp.rows.map(r => r.email_empleado).filter(Boolean));
 
@@ -95,7 +110,7 @@ async function create(payload, userId = null) {
     }
 
     if (mailsSet.size) {
-      await sendEmail({
+      safeSendEmail({
         to: Array.from(mailsSet),
         subject: `Nuevo requerimiento #${id_req}`,
         html: `<p>Se creó un nuevo requerimiento: <b>${descripcion_req}</b></p>`,
@@ -104,7 +119,9 @@ async function create(payload, userId = null) {
 
     return id_req;
   } catch (e) {
-    await client.query('ROLLBACK');
+    if (!committed) {
+      try { await client.query('ROLLBACK'); } catch (_) {}
+    }
     throw e;
   } finally {
     client.release();
@@ -131,8 +148,11 @@ async function update(id, payload, userId = null) {
   }
 
   const client = await pool.connect();
+  let committed = false;
+
   try {
     await client.query('BEGIN');
+
     await client.query(Q.update(id, {
       descripcion_req, fecha_inicio_req, fecha_fin_req, id_estado, userId,
     }));
@@ -160,23 +180,26 @@ async function update(id, payload, userId = null) {
         await client.query(Q.insertAsignacion({ id_req: id, id_empleado, userId }));
       }
     }
-    await client.query('COMMIT');
 
-    // correos
+    await client.query('COMMIT');
+    committed = true;
+
+    // --- correos (NO bloquea, NO rompe) ---
     if (removed.length) {
       const mailsRemoved = await pool.query(Q.emailsByIds(removed));
       if (mailsRemoved.rows.length) {
-        await sendEmail({
+        safeSendEmail({
           to: mailsRemoved.rows.map(r => r.email_empleado),
           subject: `Retiro de requerimiento #${id}`,
           html: `<p>Ya no tienes asignado el requerimiento: ${descripcion_req}</p>`,
         });
       }
     }
+
     if (added.length) {
       const mails = await pool.query(Q.emailsByReq(id));
       if (mails.rows.length) {
-        await sendEmail({
+        safeSendEmail({
           to: mails.rows.map(r => r.email_empleado),
           subject: `Asignaciones actualizadas requerimiento #${id}`,
           html: `<p>Se actualizó la asignación de empleados para el requerimiento: ${descripcion_req}</p>`,
@@ -186,7 +209,9 @@ async function update(id, payload, userId = null) {
 
     return true;
   } catch (e) {
-    await client.query('ROLLBACK');
+    if (!committed) {
+      try { await client.query('ROLLBACK'); } catch (_) {}
+    }
     throw e;
   } finally {
     client.release();

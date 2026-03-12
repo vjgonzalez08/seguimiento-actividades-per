@@ -20,6 +20,7 @@ import {
   SearchOutlined,
   ReloadOutlined,
   UserSwitchOutlined,
+  CopyOutlined,
 } from "@ant-design/icons";
 
 import {
@@ -136,6 +137,60 @@ export default function VerInformesPage() {
     }
   };
 
+  /*Para controlar el error al copar la url de la evidencia*/
+  const copiarTextoFallback = (text) => {
+    const textarea = document.createElement("textarea");
+    textarea.value = text || "";
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.top = "-9999px";
+    textarea.style.left = "-9999px";
+
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+
+    let copiado = false;
+
+    try {
+      copiado = document.execCommand("copy");
+    } catch (error) {
+      copiado = false;
+    }
+
+    document.body.removeChild(textarea);
+    return copiado;
+  };
+
+  const copiarRuta = async (ruta) => {
+    const texto = String(ruta || "");
+
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(texto);
+        message.success("Ruta copiada");
+        return;
+      }
+
+      const copiado = copiarTextoFallback(texto);
+
+      if (copiado) {
+        message.success("Ruta copiada");
+      } else {
+        message.error("No se pudo copiar la ruta");
+      }
+    } catch (error) {
+      const copiado = copiarTextoFallback(texto);
+
+      if (copiado) {
+        message.success("Ruta copiada");
+      } else {
+        console.error(error);
+        message.error("No se pudo copiar la ruta");
+      }
+    }
+  };
+
   const exportarPDF = async () => {
     if (!empleadoSel) return message.warning("Debe seleccionar un empleado");
     if (!informe?.length) return message.warning("Primero genere el informe.");
@@ -183,9 +238,20 @@ export default function VerInformesPage() {
       title: "Evidencia",
       dataIndex: "url_evidencia",
       render: (text) => (
-        <a href={text} target="_blank" rel="noreferrer">
-          {text}
-        </a>
+        <div>
+          <div style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+            {text}
+          </div>
+
+          <Button
+            type="link"
+            icon={<CopyOutlined />}
+            onClick={() => copiarRuta(text)}
+            style={{ paddingLeft: 0 }}
+          >
+            Copiar ruta
+          </Button>
+        </div>
       ),
     },
   ];

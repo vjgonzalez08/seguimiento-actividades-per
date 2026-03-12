@@ -5,6 +5,7 @@ import { Card, Form, Input, Button, Typography, App } from "antd";
 import api from "@/lib/api";
 import { setToken } from "@/lib/auth";
 
+
 const { Title } = Typography;
 
 export default function LoginPage() {
@@ -53,6 +54,9 @@ export default function LoginPage() {
       <Card style={{ width: 380 }}>
         <div style={{ textAlign: "center", marginBottom: 12 }}>
           <Title level={5} style={{ margin: 0 }}>Ingreso</Title>
+        </div>
+        <div style={{ textAlign: "center", marginBottom: 12 }}>
+          <Title level={5} style={{ margin: 0 }}>Aplicación Seguimiento de Actividades</Title>
         </div>
         <Form layout="vertical" onFinish={onFinish}>
           <Form.Item name="email" label="Email" rules={[{ required: true }]}><Input autoFocus /></Form.Item>

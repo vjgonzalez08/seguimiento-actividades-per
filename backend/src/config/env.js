@@ -17,5 +17,10 @@ module.exports = {
     expiresIn: process.env.JWT_EXPIRES_IN || '3h'
   },
   // ⬇️ nuevo: controla si exponemos /api/auth/login
-  authMode: (process.env.AUTH_MODE || 'local').toLowerCase() // 'local' | 'external'
+  authMode: (process.env.AUTH_MODE || 'local').toLowerCase(), // 'local' | 'external'
+
+  // ⬇️ nuevo: ruta de Chrome para Puppeteer (si la defines en .env)
+  puppeteer: {
+    executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || null
+  }
 };
